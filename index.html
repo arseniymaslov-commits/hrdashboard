@@ -1397,7 +1397,11 @@ window.__HR__.DEMO = {
       fmt(sum('vacancies'),0) + ' вакансий, по подразделениям',
       dkTable([{a:'l'},{w:'62px',a:'r'},{w:'74px',a:'r'},{w:'84px',a:'r'}], ['','Вакансий','Откликов','Оформлено'], rowsC)
         + '<div class="dk-foot">Кадровый резерв: ' + rs.inReserve + ' человек, ' + rs.readyToAssign + ' готовы к назначению, ' + rs.assignedFromReserve + ' назначены</div>');
-    return '<div class="dk-slide">' + dkHead(2, 'Подбор и адаптация', d.conclusion, meta) + kpis
+    var recCi = monthIndexOf(meta && meta.period);
+    var recHead = recCi >= 0
+      ? 'Закрыто за ' + MONTH_NAMES[recCi].toLowerCase() + ': ' + fmt(d.closedVacancies.count,0) + ' позиций, срок закрытия ' + fmt(th.current,0) + ' дн. (было ' + fmt(th.prev,0) + '). Массовый подбор: ' + fmt(sum('vacancies'),0) + ' вакансий, ' + fmt(sum('responses'),0) + ' откликов, оформлено ' + fmt(sum('hired'),0) + '.'
+      : d.conclusion;
+    return '<div class="dk-slide">' + dkHead(2, 'Подбор и адаптация', recHead, meta) + kpis
       + dkGrid('minmax(0,1fr) minmax(0,0.9fr) minmax(0,1.05fr)', cardA + cardB + cardC) + '</div>';
   }
 
