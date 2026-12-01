@@ -1656,10 +1656,10 @@ window.__HR__.DEMO = {
     var nextSum = allLines.reduce(function(a,x){ return a + (x.nextPlan||0); }, 0);
     var ratio = cur.plan ? nextSum / cur.plan : 0;
     var kpis = dkKpis([
-      dkKpi('Факт за октябрь', fmt(cur.fact,0), 'сом'),
-      dkKpi('План на октябрь', fmt(cur.plan,0), 'сом'),
-      dkKpi('Освоение', fmt(cur.fact/cur.plan*100,1)+'%', 'в сентябре '+fmt(prev.fact/prev.plan*100,1)+'%', cur.fact/cur.plan >= prev.fact/prev.plan ? 'good' : 'bad'),
-      dkKpi('План на ноябрь', fmt(nextSum,0), 'сом, в '+fmt(ratio,1).replace('.', ',')+' раза больше октября', 'bad')
+      dkKpi('Факт за ноябрь', fmt(cur.fact,0), 'сом'),
+      dkKpi('План на ноябрь', fmt(cur.plan,0), 'сом'),
+      dkKpi('Освоение', fmt(cur.fact/cur.plan*100,1)+'%', 'в октябре '+fmt(prev.fact/prev.plan*100,1)+'%', cur.fact/cur.plan >= prev.fact/prev.plan ? 'good' : 'bad'),
+      dkKpi('План на декабрь', fmt(nextSum,0), 'сом, в '+fmt(ratio,1).replace('.', ',')+' раза больше ноября', 'bad')
     ]);
     var rowsA = lines.map(function(x){
       var pct = x.plan ? Math.round(x.fact / x.plan * 100) + '%' : '<span class="warn">вне плана</span>';
@@ -1668,10 +1668,10 @@ window.__HR__.DEMO = {
     var sumP = lines.reduce(function(a,x){ return a + (x.plan||0); }, 0);
     var sumF = lines.reduce(function(a,x){ return a + (x.fact||0); }, 0);
     rowsA.push({ cells: ['Итого', fmt(sumP,0), fmt(sumF,0), Math.round(sumF/sumP*100)+'%'], cls: 'is-total' });
-    var cardA = dkCard('Статьи бюджета: план и факт за октябрь', 'Сом',
+    var cardA = dkCard('Статьи бюджета: план и факт за ноябрь', 'Сом',
       dkTable([{a:'l'},{w:'96px',a:'r'},{w:'96px',a:'r'},{w:'84px',a:'r'}], ['Статья','План','Факт','Освоение'], rowsA));
     var nextLines = allLines.filter(function(x){ return x.nextPlan > 0; }).sort(function(a,b){ return b.nextPlan - a.nextPlan; }).slice(0,6);
-    var cardB = dkCard('План на ноябрь: ' + fmt(nextSum/1e6,1).replace('.', ',') + ' млн сом', 'План на ноябрь по статьям, сом',
+    var cardB = dkCard('План на декабрь: ' + fmt(nextSum/1e6,1).replace('.', ',') + ' млн сом', 'План на декабрь по статьям, сом',
       dkBars(nextLines.map(function(x,i){ return { label: x.line, value: x.nextPlan, top: i === 0, text: fmt(x.nextPlan,0) }; }), 170, 84));
     return '<div class="dk-slide">' + dkHead(8, 'Бюджет', d.conclusion, meta) + kpis
       + dkGrid('minmax(0,1.35fr) minmax(0,1fr)', dkDense(cardA) + dkDense(cardB)) + '</div>';
