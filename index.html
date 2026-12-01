@@ -1447,7 +1447,13 @@ window.__HR__.DEMO = {
     var cardB = dkCard('Все ' + fmt(sumC('penalty'),0) + ' взысканий — в ' + comp[0].company, 'Приказы за ' + mon[last].toLowerCase() + ' по компаниям',
       dkTable([{a:'l'},{w:'58px',a:'r'},{w:'58px',a:'r'},{w:'58px',a:'r'},{w:'64px',a:'r'},{w:'58px',a:'r'}], ['Компания','Приём','Увол.','Отпуск','Перевод','Взыск.'], rowsB)
         + '<div class="dk-foot">Численность: ' + fmt(hc.male,0) + ' мужчин и ' + fmt(hc.female,0) + ' женщин</div>');
-    return '<div class="dk-slide">' + dkHead(3, 'Администрирование', d.conclusion, meta) + kpis
+    var adHead = d.conclusion;
+    var adCi = monthIndexOf(meta && meta.period);
+    if (adCi >= 0 && (d.byCompany || []).length) {
+      var adSum = function(k){ return d.byCompany.reduce(function(a,x){ return a + (x[k]||0); }, 0); };
+      adHead = 'Кадровые приказы за ' + MONTH_NAMES[adCi].toLowerCase() + ': принято ' + adSum('hires') + ', уволено ' + adSum('fires') + ', отпусков ' + adSum('leave') + ', переводов ' + adSum('transfer') + ', взысканий ' + adSum('penalty') + '.';
+    }
+    return '<div class="dk-slide">' + dkHead(3, 'Администрирование', adHead, meta) + kpis
       + dkGrid('minmax(0,1fr) minmax(0,1fr)', cardA + cardB) + '</div>';
   }
 
@@ -1560,6 +1566,14 @@ window.__HR__.DEMO = {
   }
 
   /* ---------- 5. Дисциплина труда ---------- */
+  var MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  var MONTH_SHORT = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  // индекс месяца по строке периода вида «Ноябрь 2026»; -1, если не распознано
+  function monthIndexOf(period){
+    var w = String(period || '').split(' ')[0];
+    return MONTH_NAMES.indexOf(w);
+  }
+
   function render_discipline(d, meta){
     var t = d.totalViolations, total = t.current;
     var byType = function(name){ return d.byType.filter(function(x){ return x.type === name; })[0] || { count: 0 }; };
@@ -1576,15 +1590,22 @@ window.__HR__.DEMO = {
     var cardA = dkCard(top && topShare >= 25 ? top.dept + ' — ' + topShare + '% событий' : 'Опоздания и отсутствия по подразделениям',
       'Опоздания и отсутствия, подразделения',
       dkBars(depts.map(function(x,i){ return { label: x.dept, value: x.count, top: i === 0 }; }), 120, 40));
-    var h = d.history;
-    var cardB = dkCard('Событий стало ' + (h[1].count < h[0].count ? 'меньше' : 'больше') + ': ' + fmt(h[1].count,0) + ' против ' + fmt(h[0].count,0),
+    // текущий месяц — из периода отчёта; в истории добавляем его точку, если её ещё нет
+    var ci = monthIndexOf(meta && meta.period);
+    var h = d.history.slice();
+    if (ci >= 0 && h.length && h[h.length-1].month !== MONTH_SHORT[ci]) h.push({ month: MONTH_SHORT[ci], count: total });
+    var cardB = dkCard('Событий стало ' + (h[h.length-1].count < h[h.length-2].count ? 'меньше' : 'больше') + ': ' + fmt(h[h.length-1].count,0) + ' против ' + fmt(h[h.length-2].count,0),
       'Событий за месяц', dkBars(h.map(function(x,i){ return { label: x.month, value: x.count, top: i === h.length-1 }; }), 72, 40));
     var rec = d.recent.slice(0,4).map(function(r){
       return { cells: [esc(r.dept), esc(r.employee), esc(r.status)] };
     });
     var cardC = dkCard('Самые долгие опоздания ' + (d.recent[0] ? d.recent[0].date : ''), 'Опоздания за последний день',
       dkTable([{a:'l'},{a:'l'},{w:'92px',a:'r'}], ['Подразделение','Сотрудник','Минут'], rec));
-    return '<div class="dk-slide">' + dkHead(5, 'Дисциплина труда', d.conclusion, meta) + kpis
+    var ciHead = monthIndexOf(meta && meta.period);
+    var headline = ciHead >= 0 && t.prev
+      ? 'Опоздания и отсутствия за ' + MONTH_NAMES[ciHead].toLowerCase() + ': ' + fmt(total,0) + ' событий против ' + fmt(t.prev,0) + ' в ' + MONTH_NAMES[ciHead-1 < 0 ? 11 : ciHead-1].toLowerCase() + ' (' + (total >= t.prev ? '+' : '–') + Math.abs(Math.round((total - t.prev) / t.prev * 100)) + '%).'
+      : d.conclusion;
+    return '<div class="dk-slide">' + dkHead(5, 'Дисциплина труда', headline, meta) + kpis
       + dkGrid('minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)', dkDense(cardA) + dkDense(cardB) + dkDense(cardC)) + '</div>';
   }
 
