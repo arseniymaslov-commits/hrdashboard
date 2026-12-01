@@ -1385,9 +1385,11 @@ window.__HR__.DEMO = {
     var open = d.byDept.filter(function(x){ return x.open > 0; });
     var longest = open.filter(function(x){ return x.avgDays != null; }).sort(function(a,b){ return b.avgDays - a.avgDays; })[0];
     var rowsB = open.map(function(x){ return { cells: [esc(x.dept), fmt(x.open,0), x.avgDays != null ? fmt(x.avgDays,0) : '—'] }; });
-    var cardB = dkCard(longest ? 'Вакансия в ' + longest.dept + ' открыта ' + longest.avgDays + ' дн.' : 'Открытые вакансии по подразделениям',
-      'Открытые вакансии по подразделениям',
-      dkTable([{a:'l'},{w:'70px',a:'r'},{w:'90px',a:'r'}], ['Подразделение','Открыто','В работе, дн.'], rowsB));
+    // Открытые вакансии — по позициям (без офферов, пауз и резерва)
+    var posRows = (d.activeList || []).map(function(x){ return { cells: [esc(x.dept), esc(x.position), fmt(x.count,0)] }; });
+    var posTotal = (d.activeList || []).reduce(function(a,x){ return a + (x.count||0); }, 0);
+    var cardB = dkCard('Вакансии в работе: ' + fmt(posTotal,0), 'Позиции, которые ещё не закрыты',
+      dkTable([{a:'l'},{a:'l'},{w:'56px',a:'r'}], ['Отдел','Должность','Кол-во'], posRows));
     // Массовый подбор водителей.
     var m = d.massRecruitment.byDept;
     var sum = function(k){ return m.reduce(function(a,x){ return a + (x[k]||0); }, 0); };
