@@ -1570,8 +1570,20 @@ window.__HR__.DEMO = {
       dkTable([{a:'l'},{w:'80px',a:'r'},{w:'80px',a:'r'}], ['','Сентябрь','Октябрь'], rowsB));
     var cardC = dkCard(top90 + '% кейсовых проверок — на 90 баллов и выше', 'Распределение результатов, ' + distTotal + ' проверок',
       dkBars(dist.map(function(x,i){ return { label: x.band, value: x.count, top: i === 0 }; }), 64, 34));
-    return '<div class="dk-slide">' + dkHead(4, 'Оценка и обучение', d.conclusion, meta) + kpis
-      + dkGrid('minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)', cardA + cardB + cardC) + '</div>';
+    // Срез знаний по подразделениям — отдельной таблицей ниже основных карточек
+    var srez = d.srez && d.srez.byDept ? d.srez.byDept : [];
+    var sTot = srez.reduce(function(a,x){ return { t: a.t + (x.total||0), p: a.p + (x.participated||0) }; }, { t: 0, p: 0 });
+    var sPct = sTot.t ? Math.round(sTot.p / sTot.t * 1000) / 10 : null;
+    var eCi = monthIndexOf(meta && meta.period);
+    var assHead = eCi >= 0 && d.avgScore
+      ? 'Срез знаний за ' + MONTH_NAMES[eCi].toLowerCase() + ': средний балл ' + fmt(d.avgScore.current,0) + '%' + (sPct != null ? ', участие ' + fmt(sPct,0) + '%' : '') + '.'
+      : d.conclusion;
+    var rowsE = srez.map(function(x){ return { cells: [esc(x.dept), fmt(x.total,0), fmt(x.participated,0), fmt(x.skipped,0), fmt(x.participationPct,1)+'%', fmt(x.avgScore,1)+'%'] }; });
+    var cardE = dkCard('Срез знаний по подразделениям', 'Участие и средний балл, ноябрь',
+      dkTable([{a:'l'},{w:'64px',a:'r'},{w:'84px',a:'r'},{w:'84px',a:'r'},{w:'84px',a:'r'},{w:'84px',a:'r'}], ['Подразделение','Всего','Участвовали','Не участвовали','Участие','Балл'], rowsE));
+    return '<div class="dk-slide">' + dkHead(4, 'Оценка и обучение', assHead, meta) + kpis
+      + dkGrid('minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)', cardA + cardB + cardC)
+      + (srez.length ? dkGrid('minmax(0,1fr)', dkDense(cardE)) : '') + '</div>';
   }
 
   /* ---------- 5. Дисциплина труда ---------- */
