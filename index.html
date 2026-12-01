@@ -1791,10 +1791,14 @@ window.__HR__.DEMO = {
     var rem = u.remarks.map(function(x){
       return '<div class="dk-remark"><div><b>'+esc(x.dept)+'</b> · оценка '+x.score+'</div>'
         + '<div class="dk-remark-t">'+esc(x.text)+'</div>'
-        + '<div><span class="dk-remark-a">Ответ УЧР:</span> '+esc(x.answer)+'</div></div>';
+        + (x.answer ? '<div><span class="dk-remark-a">Ответ УЧР:</span> '+esc(x.answer)+'</div>' : '') + '</div>';
     }).join('');
     var cardC = dkCard('Замечания и ответы УЧР', 'Оценки 9 и ниже', '<div class="dk-remarks">' + rem + '</div>');
-    return '<div class="dk-slide">' + dkHead(11, 'Взаимодействие УЧР', d.conclusion, meta) + kpis
+    var ciU = monthIndexOf(meta && meta.period);
+    var uHead = ciU >= 0
+      ? 'Взаимодействие УЧР за ' + MONTH_NAMES[ciU].toLowerCase() + ': средний балл ' + fmt(u.avg,2) + ' (' + dkSigned(u.delta,2) + '), оценок ' + u.count + ' из ' + u.total + ' подразделений.'
+      : d.conclusion;
+    return '<div class="dk-slide">' + dkHead(11, 'Взаимодействие УЧР', uHead, meta) + kpis
       + dkGrid('minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr)', dkDense(cardA) + dkDense(cardB) + dkDense(cardC)) + '</div>';
   }
 
