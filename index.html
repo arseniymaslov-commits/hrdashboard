@@ -1370,11 +1370,13 @@ window.__HR__.DEMO = {
   function render_recruitment(d, meta){
     var openTotal = d.byDept.reduce(function(a,x){ return a + (x.open||0); }, 0);
     var th = d.avgTimeToHire, ad = d.adaptation, rs = d.reserve;
+    // успешность адаптации — от тех, кто уже прошёл или сорвал адаптацию (без находящихся в процессе)
+    var adRate = Math.round(ad.passed/Math.max(1,ad.passed+ad.failed)*100);
     var kpis = dkKpis([
       dkKpi('Вакансий в работе', fmt(openTotal,0), 'открыто по подразделениям'),
       dkKpi('Закрыто за месяц', fmt(d.closedVacancies.count,0), 'позиций'),
       dkKpi('Срок закрытия', fmt(th.current,0)+' дн.', dkSigned(th.current-th.prev)+' дн. (было '+fmt(th.prev,0)+')', th.current>th.prev?'bad':'good'),
-      dkKpi('Адаптацию прошли', fmt(ad.successRate,0)+'%', dkSigned(ad.successRate-ad.prevSuccessRate)+' п.п. ('+ad.passed+' из '+ad.total+')', ad.successRate>=ad.prevSuccessRate?'good':'bad'),
+      dkKpi('Адаптацию прошли', fmt(adRate,0)+'%', dkSigned(adRate-ad.prevSuccessRate)+' п.п. ('+ad.passed+' из '+(ad.passed+ad.failed)+' завершивших)', adRate>=ad.prevSuccessRate?'good':'bad'),
       dkKpi('Закрыто из резерва', fmt(rs.closedFromReservePct,0)+'%', dkSigned(rs.closedFromReservePct-rs.prevClosedFromReservePct)+' п.п. (было '+fmt(rs.prevClosedFromReservePct,0)+'%)', rs.closedFromReservePct>=rs.prevClosedFromReservePct?'good':'bad')
     ]);
     // Этапы: самый долгий подсвечивается акцентом.
@@ -1928,7 +1930,7 @@ window.__HR__.DEMO = {
         return {
           funnel: funnel.length?funnel:d.funnel, byDept: byDept.length?byDept:d.byDept,
           avgTimeToHire:{current:num(m['Срок закрытия (текущий), дн'],d.avgTimeToHire.current), prev:num(m['Срок закрытия (прошлый), дн'],d.avgTimeToHire.prev), unit:'дн.'},
-          adaptation:{total:num(m['Адаптация: всего'],d.adaptation.total), passed:num(m['Адаптация: успешно'],d.adaptation.passed), failed:num(m['Адаптация: сорвались'],d.adaptation.failed), inProgress:num(m['Адаптация: в процессе'],d.adaptation.inProgress), successRate:Math.round(num(m['Адаптация: успешно'],d.adaptation.passed)/Math.max(1,num(m['Адаптация: всего'],d.adaptation.total))*100), prevSuccessRate:d.adaptation.successRate},
+          adaptation:{total:num(m['Адаптация: всего'],d.adaptation.total), passed:num(m['Адаптация: успешно'],d.adaptation.passed), failed:num(m['Адаптация: сорвались'],d.adaptation.failed), inProgress:num(m['Адаптация: в процессе'],d.adaptation.inProgress), successRate:Math.round(num(m['Адаптация: успешно'],d.adaptation.passed)/Math.max(1,num(m['Адаптация: успешно'],d.adaptation.passed)+num(m['Адаптация: сорвались'],d.adaptation.failed))*100), prevSuccessRate:d.adaptation.successRate},
           reserve:{inReserve:num(m['В резерве, чел'],d.reserve.inReserve), readyToAssign:num(m['Готовы к назначению, чел'],d.reserve.readyToAssign), assignedFromReserve:num(m['Назначено из резерва, чел'],d.reserve.assignedFromReserve), closedFromReservePct:num(m['Закрыто из резерва % (текущий)'],d.reserve.closedFromReservePct), prevClosedFromReservePct:num(m['Закрыто из резерва % (прошлый)'],d.reserve.prevClosedFromReservePct)},
           conclusion: str(m['Вывод'], d.conclusion)
         };
@@ -2723,7 +2725,7 @@ window.__HR__.DEMO = {
   }
   var KEYFACTS = {
     composition: function(d){ var h=d.headcountHistory; return 'Численность: '+h[h.length-1].count+' чел. (принято '+d.hired+', уволено '+d.fired+' за месяц). Мужчин: '+d.gender.male+', женщин: '+d.gender.female+'. Текучесть: '+d.turnoverRate.current+'%. Внутреннее закрытие вакансий: '+d.internalFillRate.current+'%.'; },
-    recruitment: function(d){ return (d.avgTimeToHire.current==null?'Закрытых вакансий за период нет':'Срок закрытия вакансии: '+d.avgTimeToHire.current+' дн.')+'. Успешность адаптации: '+d.adaptation.successRate+'%.'; },
+    recruitment: function(d){ return (d.avgTimeToHire.current==null?'Закрытых вакансий за период нет':'Срок закрытия вакансии: '+d.avgTimeToHire.current+' дн.')+'. Успешность адаптации: '+Math.round(d.adaptation.passed/Math.max(1,d.adaptation.passed+d.adaptation.failed)*100)+'%.'; },
     admin: function(d){ if(!d.types) return 'Данных по кадровому администрированию за период нет.'; var h=d.headcount[d.headcount.length-1]; return 'Принято за октябрь: '+d.types[0].months[3]+' приказов, уволено: '+d.types[1].months[3]+'. Численность: '+h.total+' чел.'; },
     assessment: function(d){ return 'Средний балл аттестаций: '+d.avgScore.current+' (было '+d.avgScore.prev+').'; },
     discipline: function(d){ return 'Нарушений дисциплины: '+d.totalViolations.current+' (было '+d.totalViolations.prev+').'; },
